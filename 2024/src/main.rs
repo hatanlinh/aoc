@@ -34,8 +34,9 @@ fn main() {
         _ => panic!("Unknown part"),
     };
 
-    let mut problem = match day {
-        1 => Day01::default(),
+    let mut problem: Box<dyn Problem> = match day {
+        1 => Box::new(Day01::default()),
+        2 => Box::new(Day02::default()),
         _ => panic!("Unknown day"),
     };
 
