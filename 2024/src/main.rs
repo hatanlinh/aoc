@@ -43,6 +43,7 @@ fn main() {
         6 => Box::new(Day06::default()),
         7 => Box::new(Day07::default()),
         8 => Box::new(Day08::default()),
+        9 => Box::new(Day09::default()),
         _ => panic!("Unknown day"),
     };
 
