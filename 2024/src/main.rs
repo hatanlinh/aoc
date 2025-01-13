@@ -35,16 +35,17 @@ fn main() {
     };
 
     let mut problem: Box<dyn Problem> = match day {
-        1 => Box::new(Day01::default()),
-        2 => Box::new(Day02::default()),
-        3 => Box::new(Day03::default()),
-        4 => Box::new(Day04::default()),
-        5 => Box::new(Day05::default()),
-        6 => Box::new(Day06::default()),
-        7 => Box::new(Day07::default()),
-        8 => Box::new(Day08::default()),
-        9 => Box::new(Day09::default()),
-        _ => panic!("Unknown day"),
+        01 => Box::new(Day01::default()),
+        02 => Box::new(Day02::default()),
+        03 => Box::new(Day03::default()),
+        04 => Box::new(Day04::default()),
+        05 => Box::new(Day05::default()),
+        06 => Box::new(Day06::default()),
+        07 => Box::new(Day07::default()),
+        08 => Box::new(Day08::default()),
+        09 => Box::new(Day09::default()),
+        10 => Box::new(Day10::default()),
+        __ => panic!("Unknown day"),
     };
 
     problem.read_input(&mut reader);
