@@ -5,73 +5,13 @@ use std::io::BufReader;
 
 use crate::problems::Problem;
 
-#[derive(Clone)]
-enum Direction {
-    Top,
-    Down,
-    Left,
-    Right,
-}
-
-const ADJACENT: &[(i32, i32, Direction)] = &[
-    (-1, 0, Direction::Top),
-    (0, -1, Direction::Left),
-    (1, 0, Direction::Down),
-    (0, 1, Direction::Right),
+const ADJACENT: &[(i32, i32)] = &[(-1, 0), (0, -1), (1, 0), (0, 1)];
+const L_SHAPES: &[((i32, i32), (i32, i32), (i32, i32))] = &[
+    ((-1, 0), (0, 1), (-1, 1)),
+    ((0, 1), (1, 0), (1, 1)),
+    ((1, 0), (0, -1), (1, -1)),
+    ((0, -1), (-1, 0), (-1, -1)),
 ];
-
-#[derive(Clone)]
-struct Covered {
-    top: bool,
-    down: bool,
-    left: bool,
-    right: bool,
-}
-
-impl Covered {
-    fn set(&mut self, dir: Direction, val: bool) {
-        match dir {
-            Direction::Top => self.top = val,
-            Direction::Down => self.down = val,
-            Direction::Left => self.left = val,
-            Direction::Right => self.right = val,
-        }
-    }
-
-    fn merge(&mut self, covered: &Covered) {
-        if covered.top {
-            self.top = false;
-        }
-        if covered.down {
-            self.down = false;
-        }
-        if covered.left {
-            self.left = false;
-        }
-        if covered.right {
-            self.right = false;
-        }
-    }
-
-    fn count(&self) -> u64 {
-        let mut rslt = 0;
-
-        if self.top {
-            rslt += 1;
-        }
-        if self.down {
-            rslt += 1;
-        }
-        if self.left {
-            rslt += 1;
-        }
-        if self.right {
-            rslt += 1;
-        }
-
-        rslt
-    }
-}
 
 #[derive(Default)]
 pub struct Day12 {
@@ -79,14 +19,13 @@ pub struct Day12 {
     m: usize,
     map: Vec<Vec<char>>,
     is_checked: Vec<Vec<bool>>,
-    covered: Vec<Vec<Option<Covered>>>,
 }
 
 impl Day12 {
-    fn get_adjacent_plots(&self, i: usize, j: usize) -> Vec<(usize, usize, Direction)> {
-        let mut rslt: Vec<(usize, usize, Direction)> = Vec::new();
+    fn get_adjacent_plots(&self, i: usize, j: usize) -> Vec<(usize, usize)> {
+        let mut rslt: Vec<(usize, usize)> = Vec::new();
 
-        for (x, y, dir) in ADJACENT {
+        for (x, y) in ADJACENT {
             let next_i = i as i32 + x;
             let next_j = j as i32 + y;
 
@@ -101,31 +40,17 @@ impl Day12 {
                 continue;
             }
 
-            rslt.push((next_i as usize, next_j as usize, dir.clone()));
+            rslt.push((next_i as usize, next_j as usize));
         }
 
         rslt
-    }
-
-    fn count_covered(&self, i: usize, j: usize) -> Covered {
-        let mut covered = Covered {
-            top: true,
-            down: true,
-            left: true,
-            right: true,
-        };
-
-        for (_, _, dir) in self.get_adjacent_plots(i, j) {
-            covered.set(dir, false);
-        }
-
-        covered
     }
 
     fn check_area_price_perimeter(&mut self, a: usize, b: usize) -> u64 {
         let mut area: u64 = 0;
         let mut perimeter: u64 = 0;
         let mut queue: VecDeque<(usize, usize)> = VecDeque::new();
+
         self.is_checked[a][b] = true;
         queue.push_back((a, b));
 
@@ -135,7 +60,7 @@ impl Day12 {
 
             area += 1;
 
-            for (next_i, next_j, _) in self.get_adjacent_plots(i, j) {
+            for (next_i, next_j) in self.get_adjacent_plots(i, j) {
                 current_perimeter -= 1;
                 if !self.is_checked[next_i][next_j] {
                     self.is_checked[next_i][next_j] = true;
@@ -149,35 +74,61 @@ impl Day12 {
         area * perimeter
     }
 
+    fn check_same_area(&self, i: usize, j: usize, x: i32, y: i32) -> bool {
+        let next_i = i as i32 + x;
+        let next_j = j as i32 + y;
+
+        if next_i < 0 || next_i >= self.n as i32 {
+            return false;
+        }
+
+        if next_j < 0 || next_j >= self.m as i32 {
+            return false;
+        }
+
+        self.map[i][j] == self.map[next_i as usize][next_j as usize]
+    }
+
+    fn count_corners(&self, i: usize, j: usize) -> u64 {
+        let mut rslt = 0;
+
+        for ((x1, y1), (x2, y2), (x3, y3)) in L_SHAPES {
+            let same_area_1 = self.check_same_area(i, j, *x1, *y1);
+            let same_area_2 = self.check_same_area(i, j, *x2, *y2);
+            let same_area_3 = self.check_same_area(i, j, *x3, *y3);
+
+            if !same_area_1 && !same_area_2 {
+                rslt += 1;
+            }
+
+            if same_area_1 && same_area_2 && !same_area_3 {
+                rslt += 1;
+            }
+        }
+
+        rslt
+    }
+
     fn check_area_price_side(&mut self, a: usize, b: usize) -> u64 {
         let mut area: u64 = 0;
         let mut side: u64 = 0;
         let mut queue: VecDeque<(usize, usize)> = VecDeque::new();
 
-        let covered = self.count_covered(a, b);
-        self.covered[a][b] = Some(covered);
+        self.is_checked[a][b] = true;
         queue.push_back((a, b));
 
         while !queue.is_empty() {
-            area += 1;
-
             let (i, j) = queue.pop_front().unwrap();
-            let mut new_side = self.covered[i][j].as_ref().unwrap().clone();
 
-            for (next_i, next_j, _) in self.get_adjacent_plots(i, j) {
-                if let Some(ac) = &self.covered[next_i][next_j] {
-                    if self.is_checked[next_i][next_j] {
-                        new_side.merge(&ac);
-                    }
-                } else {
-                    let covered = self.count_covered(next_i, next_j);
-                    self.covered[next_i][next_j] = Some(covered);
+            area += 1;
+            side += self.count_corners(i, j);
+
+            for (next_i, next_j) in self.get_adjacent_plots(i, j) {
+                if !self.is_checked[next_i][next_j] {
+                    self.is_checked[next_i][next_j] = true;
                     queue.push_back((next_i, next_j));
                 }
             }
-
-            self.is_checked[i][j] = true;
-            side += new_side.count();
         }
 
         area * side
@@ -213,11 +164,10 @@ impl Problem for Day12 {
     fn part_two(&mut self) -> String {
         let mut total_price: u64 = 0;
 
-        self.covered = vec![vec![None; self.m]; self.n];
         self.is_checked = vec![vec![false; self.m]; self.n];
         for i in 0..self.n {
             for j in 0..self.m {
-                if let None = self.covered[i][j] {
+                if !self.is_checked[i][j] {
                     total_price += self.check_area_price_side(i, j);
                 }
             }
