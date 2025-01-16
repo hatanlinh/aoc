@@ -30,6 +30,7 @@ pub mod day09;
 pub mod day10;
 pub mod day11;
 pub mod day12;
+pub mod day13;
 
 pub use day01::*;
 pub use day02::*;
@@ -43,3 +44,4 @@ pub use day09::*;
 pub use day10::*;
 pub use day11::*;
 pub use day12::*;
+pub use day13::*;
