@@ -1,3 +1,4 @@
+use regex::Regex;
 use std::fs::File;
 use std::io::BufRead;
 use std::io::BufReader;
@@ -46,10 +47,21 @@ impl Day13 {
         min
     }
 
-    fn check(&mut self) -> bool {
+    fn check_dp(&mut self) -> bool {
         self.dp[0][0] = 0;
         self.cache[0][0] = Some(0);
         self.get_dp(self.x, self.y) != usize::MAX
+    }
+
+    fn solve_by_math(&self) -> i64 {
+        let d = self.ax as i64 * self.by as i64 - self.ay as i64 * self.bx as i64;
+        let di = self.x as i64 * self.by as i64 - self.y as i64 * self.bx as i64;
+        let dj = self.y as i64 * self.ax as i64 - self.x as i64 * self.ay as i64;
+
+        if di % d == 0 && dj % d == 0 {
+            return 3 * di / d + dj / d;
+        }
+        0
     }
 }
 
@@ -64,24 +76,58 @@ impl Problem for Day13 {
     fn part_one(&mut self) -> String {
         let mut total_tokens = 0;
 
-        self.ax = 94;
-        self.ay = 34;
-        self.bx = 22;
-        self.by = 67;
-        self.x = 8400;
-        self.y = 5400;
+        let regex_a = Regex::new(r"Button A: X\+(\d+), Y\+(\d+)").unwrap();
+        let regex_b = Regex::new(r"Button B: X\+(\d+), Y\+(\d+)").unwrap();
+        let regex_prize = Regex::new(r"Prize: X=(\d+), Y=(\d+)").unwrap();
 
-        self.dp = vec![vec![usize::MAX; self.y + 1]; self.x + 1];
-        self.cache = vec![vec![None; self.y + 1]; self.x + 1];
-        if self.check() {
-            total_tokens += self.dp[self.x][self.y];
+        for line in self.lines.clone() {
+            if let Some(m) = regex_prize.captures(&line) {
+                self.x = m.get(1).unwrap().as_str().parse().unwrap();
+                self.y = m.get(2).unwrap().as_str().parse().unwrap();
+
+                self.dp = vec![vec![usize::MAX; self.y + 1]; self.x + 1];
+                self.cache = vec![vec![None; self.y + 1]; self.x + 1];
+
+                if self.check_dp() {
+                    total_tokens += self.dp[self.x][self.y];
+                }
+            } else if let Some(ma) = regex_a.captures(&line) {
+                self.ax = ma.get(1).unwrap().as_str().parse().unwrap();
+                self.ay = ma.get(2).unwrap().as_str().parse().unwrap();
+            } else if let Some(mb) = regex_b.captures(&line) {
+                self.bx = mb.get(1).unwrap().as_str().parse().unwrap();
+                self.by = mb.get(2).unwrap().as_str().parse().unwrap();
+            }
         }
 
         total_tokens.to_string()
     }
 
     fn part_two(&mut self) -> String {
-        String::new()
+        let mut total_tokens = 0;
+
+        let regex_a = Regex::new(r"Button A: X\+(\d+), Y\+(\d+)").unwrap();
+        let regex_b = Regex::new(r"Button B: X\+(\d+), Y\+(\d+)").unwrap();
+        let regex_prize = Regex::new(r"Prize: X=(\d+), Y=(\d+)").unwrap();
+
+        for line in self.lines.clone() {
+            if let Some(m) = regex_prize.captures(&line) {
+                self.x = m.get(1).unwrap().as_str().parse().unwrap();
+                self.x += 10_000_000_000_000;
+                self.y = m.get(2).unwrap().as_str().parse().unwrap();
+                self.y += 10_000_000_000_000;
+
+                total_tokens += self.solve_by_math();
+            } else if let Some(ma) = regex_a.captures(&line) {
+                self.ax = ma.get(1).unwrap().as_str().parse().unwrap();
+                self.ay = ma.get(2).unwrap().as_str().parse().unwrap();
+            } else if let Some(mb) = regex_b.captures(&line) {
+                self.bx = mb.get(1).unwrap().as_str().parse().unwrap();
+                self.by = mb.get(2).unwrap().as_str().parse().unwrap();
+            }
+        }
+
+        total_tokens.to_string()
     }
 }
 
