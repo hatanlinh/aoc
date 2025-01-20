@@ -14,45 +14,9 @@ pub struct Day13 {
     by: usize,
     x: usize,
     y: usize,
-    dp: Vec<Vec<usize>>,
-    cache: Vec<Vec<Option<usize>>>,
 }
 
 impl Day13 {
-    fn get_dp(&mut self, i: usize, j: usize) -> usize {
-        if let Some(num) = self.cache[i][j] {
-            return num;
-        }
-
-        let mut dp_of_a = usize::MAX;
-        if i >= self.ax && j >= self.ay {
-            dp_of_a = self.get_dp(i - self.ax, j - self.ay);
-        }
-
-        let mut dp_of_b = usize::MAX;
-        if i >= self.bx && j >= self.by {
-            dp_of_b = self.get_dp(i - self.bx, j - self.by);
-        }
-
-        let mut min = usize::MAX;
-        if dp_of_a != usize::MAX && dp_of_a + 3 < min {
-            min = dp_of_a + 3;
-        }
-        if dp_of_b != usize::MAX && dp_of_b + 1 < min {
-            min = dp_of_b + 1;
-        }
-
-        self.dp[i][j] = min;
-        self.cache[i][j] = Some(min);
-        min
-    }
-
-    fn check_dp(&mut self) -> bool {
-        self.dp[0][0] = 0;
-        self.cache[0][0] = Some(0);
-        self.get_dp(self.x, self.y) != usize::MAX
-    }
-
     fn solve_by_math(&self) -> i64 {
         let d = self.ax as i64 * self.by as i64 - self.ay as i64 * self.bx as i64;
         let di = self.x as i64 * self.by as i64 - self.y as i64 * self.bx as i64;
@@ -85,12 +49,7 @@ impl Problem for Day13 {
                 self.x = m.get(1).unwrap().as_str().parse().unwrap();
                 self.y = m.get(2).unwrap().as_str().parse().unwrap();
 
-                self.dp = vec![vec![usize::MAX; self.y + 1]; self.x + 1];
-                self.cache = vec![vec![None; self.y + 1]; self.x + 1];
-
-                if self.check_dp() {
-                    total_tokens += self.dp[self.x][self.y];
-                }
+                total_tokens += self.solve_by_math()
             } else if let Some(ma) = regex_a.captures(&line) {
                 self.ax = ma.get(1).unwrap().as_str().parse().unwrap();
                 self.ay = ma.get(2).unwrap().as_str().parse().unwrap();
